@@ -23,6 +23,9 @@ In-memory data structures
 
 Thunder Client / REST API testing
 
+## Deployment on render
+https://medoc-health.onrender.com
+
 
 ## Quick Start
 
