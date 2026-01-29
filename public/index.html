@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>OPD Token System</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header { text-align: center; margin-bottom: 30px; padding: 20px; background: #007bff; color: white; border-radius: 8px; }
+        .buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 20px; }
+        .btn { padding: 12px 20px; border: none; border-radius: 5px; background: #007bff; color: white; cursor: pointer; font-size: 14px; }
+        .btn:hover { background: #0056b3; }
+        .btn-clear { background: #dc3545; }
+        .btn-clear:hover { background: #c82333; }
+        .output { margin: 10px 0; padding: 15px; border-radius: 5px; border-left: 4px solid #28a745; background: #f8f9fa; }
+        .output.error { border-left-color: #dc3545; }
+        .output pre { background: #e9ecef; padding: 10px; border-radius: 3px; overflow-x: auto; font-size: 12px; white-space: pre-wrap; }
+        .status { padding: 10px; background: #d1ecf1; border-radius: 5px; margin: 10px 0; display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏥 OPD Token Allocation System</h1>
+            <p>Hospital Management & Token Allocation Engine</p>
+        </div>
+        
+      <div class="buttons">
+  <button class="btn" id="btnTest">🔍 Test Connection</button>
+  <button class="btn" id="btnSetup">🔧 1. Setup System</button>
+  <button class="btn" id="btnAllocate">🎫 2. Allocate Token</button>
+  <button class="btn" id="btnEmergency">🚨 3. Emergency Insert</button>
+  <button class="btn" id="btnStatus">📊 4. Slot Status</button>
+  <button class="btn" id="btnCancel">❌ 5. Cancel Token</button>
+  <button class="btn" id="btnHistory">📋 6. Allocation History</button>
+  <button class="btn" id="btnRun">🎯 7. Day Simulation</button>
+  <button class="btn btn-clear" id="btnClear">🗑️ Clear All</button>
+</div>
+
+<div id="status" class="status"></div>
+<div id="output">
+
+</div>
+
+    <script>
+        let patientId = null;
+        let tokenId = null;
+
+        function showStatus(message) {
+            document.getElementById('status').style.display = 'block';
+            document.getElementById('status').innerHTML = message;
+        }
+
+        function hideStatus() {
+            document.getElementById('status').style.display = 'none';
+        }
+
+        function displayOutput(title, data, isError = false) {
+            const output = document.getElementById('output');
+            const div = document.createElement('div');
+            div.className = 'output' + (isError ? ' error' : '');
+            div.innerHTML = '<h3>' + title + '</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+            output.appendChild(div);
+            hideStatus();
+        }
+
+        function clearOutputs() {
+            document.getElementById('output').innerHTML = '';
+            hideStatus();
+        }
+
+        async function testConnection() {
+            showStatus('Testing connection...');
+            try {
+                const response = await fetch('/api/health');
+                const data = await response.json();
+                displayOutput('✅ Connection Test', { status: 'Connected', ...data });
+            } catch (error) {
+                displayOutput('❌ Connection Failed', { error: error.message }, true);
+            }
+        }
+
+        async function setupSystem() {
+            showStatus('Setting up system...');
+            try {
+                const response = await fetch('/api/simulation/setup', { method: 'POST' });
+                const data = await response.json();
+                patientId = data.samplePatientId;
+                displayOutput('✅ 1. System Setup', data);
+            } catch (error) {
+                displayOutput('❌ Setup Error', { error: error.message }, true);
+            }
+        }
+
+        async function allocateToken() {
+            if (!patientId) {
+                displayOutput('❌ Error', { error: 'Please setup system first!' }, true);
+                return;
+            }
+            showStatus('Allocating token...');
+            try {
+                const response = await fetch('/api/tokens/allocate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        patientId: patientId,
+                        doctorId: 'DOC001',
+                        preferredTime: '10:00',
+                        source: 'online'
+                    })
+                });
+                const data = await response.json();
+                tokenId = data.data?.id;
+                displayOutput('✅ 2. Token Allocation', data);
+            } catch (error) {
+                displayOutput('❌ Allocation Error', { error: error.message }, true);
+            }
+        }
+
+        async function emergencyInsert() {
+            if (!patientId) {
+                displayOutput('❌ Error', { error: 'Please setup system first!' }, true);
+                return;
+            }
+            showStatus('Processing emergency...');
+            try {
+                const response = await fetch('/api/allocation/emergency', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ patientId: patientId, doctorId: 'DOC001' })
+                });
+                const data = await response.json();
+                displayOutput('✅ 3. Emergency Insert', data);
+            } catch (error) {
+                displayOutput('❌ Emergency Error', { error: error.message }, true);
+            }
+        }
+
+        async function getSlotStatus() {
+            showStatus('Getting slot status...');
+            try {
+                const response = await fetch('/api/allocation/capacity/DOC001');
+                const data = await response.json();
+                displayOutput('✅ 4. Slot Status', data);
+            } catch (error) {
+                displayOutput('❌ Slot Status Error', { error: error.message }, true);
+            }
+        }
+
+        async function cancelToken() {
+            if (!tokenId) {
+                displayOutput('❌ Error', { error: 'Please allocate a token first!' }, true);
+                return;
+            }
+            showStatus('Cancelling token...');
+            try {
+                const response = await fetch('/api/tokens/cancel/' + tokenId, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reason: 'patient_request' })
+                });
+                const data = await response.json();
+                displayOutput('✅ 5. Token Cancellation', data);
+            } catch (error) {
+                displayOutput('❌ Cancellation Error', { error: error.message }, true);
+            }
+        }
+
+        async function getHistory() {
+            showStatus('Getting history...');
+            try {
+                const response = await fetch('/api/allocation/history');
+                const data = await response.json();
+                displayOutput('✅ 6. Allocation History', data);
+            } catch (error) {
+                displayOutput('❌ History Error', { error: error.message }, true);
+            }
+        }
+
+        async function runSimulation() {
+            showStatus('Running simulation...');
+            try {
+                const response = await fetch('/api/simulation/run-day', { method: 'POST' });
+                const data = await response.json();
+                displayOutput('✅ 7. Day Simulation', data);
+            } catch (error) {
+                displayOutput('❌ Simulation Error', { error: error.message }, true);
+            }
+
+        }
+
+document.getElementById("btnTest").addEventListener("click", testConnection);
+document.getElementById("btnSetup").addEventListener("click", setupSystem);
+document.getElementById("btnAllocate").addEventListener("click", allocateToken);
+document.getElementById("btnEmergency").addEventListener("click", emergencyInsert);
+document.getElementById("btnStatus").addEventListener("click", getSlotStatus);
+document.getElementById("btnCancel").addEventListener("click", cancelToken);
+document.getElementById("btnHistory").addEventListener("click", getHistory);
+document.getElementById("btnRun").addEventListener("click", runSimulation);
+document.getElementById("btnClear").addEventListener("click", clearOutputs);
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# npm start
+# new terminal - 1.Invoke-RestMethod http://localhost:3000/api/health
+# 2.$setup = Invoke-RestMethod http://localhost:3000/api/simulation/setup -Method POST
+# $setup
+# 3.$body = @{
+#   patientId = $setup.samplePatientId
+#   doctorId = "DOC001"
+#   preferredTime = "10:00"
+#   source = "online"
+# } | ConvertTo-Json
+
+# Invoke-RestMethod http://localhost:3000/api/tokens/allocate `
+#   -Method POST `
+#   -ContentType "application/json" `
+#   -Body $body
+
+# 4.$emergency = @{
+#   patientId = $setup.samplePatientId
+#   doctorId = "DOC001"
+# } | ConvertTo-Json
+
+# Invoke-RestMethod http://localhost:3000/api/allocation/emergency `
+#   -Method POST `
+#   -ContentType "application/json" `
+#   -Body $emergency
+
+# 5.Invoke-RestMethod http://localhost:3000/api/allocation/capacity/DOC001
+# 6.Invoke-RestMethod http://localhost:3000/api/tokens/cancel/1 -Method POST
+# 7.Invoke-RestMethod http://localhost:3000/api/allocation/history
+# 8.Invoke-RestMethod http://localhost:3000/api/simulation/run-day -Method POST
